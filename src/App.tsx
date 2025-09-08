@@ -1,4 +1,3 @@
-import CanvasNetworkGraph from './CanvasNetworkGraph'
 import NetworkGraph from './NetworkGraph'
 import './App.css'
 
