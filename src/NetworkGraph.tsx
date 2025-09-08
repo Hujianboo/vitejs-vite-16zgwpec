@@ -93,16 +93,32 @@ const NetworkGraph: React.FC = () => {
       { source: 'mid4', target: 'small11', type: 'main', color: '#FF8C00', size: 2 },
       { source: 'center2', target: 'small13', type: 'main', color: '#FF8C00', size: 2 },
       
-      // 次要连接线（灰色细线）
+      // 次要连接线（灰色细线）- 确保每个中等节点都有连接
       { source: 'mid1', target: 'small1', type: 'secondary', color: '#CCCCCC', size: 1.5 },
       { source: 'mid2', target: 'small2', type: 'secondary', color: '#CCCCCC', size: 1.5 },
       { source: 'mid3', target: 'small3', type: 'secondary', color: '#CCCCCC', size: 1.5 },
       { source: 'mid6', target: 'small4', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      { source: 'mid7', target: 'small9', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      
+      // 添加更多连接，确保所有中等节点都连接到中心
+      { source: 'center1', target: 'mid2', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      { source: 'center1', target: 'mid3', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      { source: 'center2', target: 'mid6', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      { source: 'center2', target: 'mid7', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      
+      // 小节点之间的连接
       { source: 'small5', target: 'small6', type: 'secondary', color: '#CCCCCC', size: 1.5 },
       { source: 'small7', target: 'small8', type: 'secondary', color: '#CCCCCC', size: 1.5 },
-      { source: 'mid7', target: 'small9', type: 'secondary', color: '#CCCCCC', size: 1.5 },
       { source: 'small10', target: 'small14', type: 'secondary', color: '#CCCCCC', size: 1.5 },
       { source: 'small12', target: 'small15', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      
+      // 为没有连接的小节点添加连接
+      { source: 'mid1', target: 'small5', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      { source: 'mid2', target: 'small7', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      { source: 'mid3', target: 'small10', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      { source: 'mid4', target: 'small12', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      { source: 'mid6', target: 'small8', type: 'secondary', color: '#CCCCCC', size: 1.5 },
+      { source: 'mid7', target: 'small6', type: 'secondary', color: '#CCCCCC', size: 1.5 },
       
       // 占位节点连接（虚线）
       { source: 'center1', target: 'placeholder1', type: 'placeholder', color: '#E0E0E0', size: 1 },
@@ -110,6 +126,8 @@ const NetworkGraph: React.FC = () => {
       { source: 'mid1', target: 'placeholder3', type: 'placeholder', color: '#E0E0E0', size: 1 },
       { source: 'mid3', target: 'placeholder4', type: 'placeholder', color: '#E0E0E0', size: 1 },
       { source: 'mid5', target: 'placeholder5', type: 'placeholder', color: '#E0E0E0', size: 1 },
+      { source: 'small11', target: 'placeholder6', type: 'placeholder', color: '#E0E0E0', size: 1 },
+      { source: 'small13', target: 'placeholder7', type: 'placeholder', color: '#E0E0E0', size: 1 },
     ];
 
     // 创建缩放和平移行为
@@ -217,9 +235,9 @@ const NetworkGraph: React.FC = () => {
             const sourceId = typeof linkData.source === 'string' ? linkData.source : linkData.source.id;
             const targetId = typeof linkData.target === 'string' ? linkData.target : linkData.target.id;
             
-            // 如果这条线连接到当前悬停的节点，显示原始颜色
+            // 如果这条线连接到当前悬停的节点，显示橙色
             if (sourceId === d.id || targetId === d.id) {
-              return linkData.color;
+              return '#FF8C00'; // 统一变成橙色
             }
             // 否则保持灰色
             return '#CCCCCC';
@@ -230,11 +248,12 @@ const NetworkGraph: React.FC = () => {
             
             // 如果这条线连接到当前悬停的节点，提高透明度
             if (sourceId === d.id || targetId === d.id) {
-              return linkData.type === 'main' ? 1 : 0.8;
+              return 1; // 完全不透明
             }
             // 否则降低透明度
             return 0.2;
           });
+          
       })
       .on('mouseleave', function(event, d) {
         // 节点恢复原始大小
@@ -300,7 +319,6 @@ const NetworkGraph: React.FC = () => {
           const perpX = -dy / dr;
           const perpY = dx / dr;
           
-          // 创建两个控制点，形成S形曲线
           const cp1X = sourceNode.x! + dx * 0.25 + perpX * offset1;
           const cp1Y = sourceNode.y! + dy * 0.25 + perpY * offset1;
           const cp2X = sourceNode.x! + dx * 0.75 - perpX * offset2;
@@ -308,19 +326,15 @@ const NetworkGraph: React.FC = () => {
           
           return `M${sourceNode.x},${sourceNode.y}C${cp1X},${cp1Y} ${cp2X},${cp2Y} ${targetNode.x},${targetNode.y}`;
         } else {
-          // 次要连接线使用更弯曲的二次贝塞尔曲线
           const midX = (sourceNode.x! + targetNode.x!) / 2;
           const midY = (sourceNode.y! + targetNode.y!) / 2;
           
-          // 增加弯曲程度
           const curvature = 0.3;
           const offset = dr * curvature;
           
-          // 计算垂直方向的偏移
           const perpX = -dy / dr;
           const perpY = dx / dr;
           
-          // 添加一些随机性让每条线的弯曲都不同
           const randomFactor = (Math.sin(sourceNode.x! + targetNode.x!) + Math.cos(sourceNode.y! + targetNode.y!)) * 0.3;
           const finalOffset = offset * (1 + randomFactor);
           
@@ -360,11 +374,6 @@ const NetworkGraph: React.FC = () => {
 
     function dragended(event: any, d: Node) {
     }
-
-    // 添加图例
-    const legend = svg.append('g')
-      .attr('class', 'legend')
-      .attr('transform', 'translate(20, 20)');
 
 
     return () => {
